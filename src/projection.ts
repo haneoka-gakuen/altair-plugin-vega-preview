@@ -17,6 +17,7 @@ import { storyResourceAliases } from "@haneoka/altair-plugin-adv/resources";
 import {
   VEGA_ADV_OPCODE,
   VEGA_SYSTEM_OPCODE,
+  resolveVegaTargetKey,
   VEGA_PROJECT_LOCALIZATION_METADATA_KEY,
   type VegaAsset,
   type VegaCommand,
@@ -779,18 +780,12 @@ const previewCommandKey = (sceneId: string, key: string): string =>
 const previewReturnKey = (sceneId: string, commandIndex: number): string =>
   `vega:return:${encodeURIComponent(sceneId)}:${commandIndex}`;
 
-const previewTargetKey = (value: string, sceneId: string, sceneKeys: ReadonlyMap<string, string>): string => {
-  if (sceneKeys.has(value)) return sceneKeys.get(value)!;
-  if (value.startsWith(PREVIEW_SCENE_KEY_PREFIX) || value.startsWith(PREVIEW_COMMAND_KEY_PREFIX)) {
-    return value;
-  }
-  return previewCommandKey(sceneId, value);
-};
 
 const rewritePreviewCommand = (
   source: VegaCommand,
   sceneId: string,
   localIndex: number,
+  labels: ReadonlySet<string>,
   sceneKeys: ReadonlyMap<string, string>,
 ): JsonObject => {
   const command = cloneStoryValue(source as unknown as JsonValue) as JsonObject;
@@ -816,7 +811,7 @@ const rewritePreviewCommand = (
       return typeof nextKey === "string" && nextKey
         ? {
             ...choiceObject,
-            nextKey: previewTargetKey(nextKey, sceneId, sceneKeys),
+            nextKey: resolveVegaTargetKey(nextKey, sceneId, sceneKeys, labels),
           }
         : choiceObject;
     });
@@ -824,7 +819,7 @@ const rewritePreviewCommand = (
   for (const field of ["targetKey", "thenKey", "elseKey"] as const) {
     const value = source[field];
     if (typeof value === "string" && value) {
-      command[field] = previewTargetKey(value, sceneId, sceneKeys);
+      command[field] = resolveVegaTargetKey(value, sceneId, sceneKeys, labels);
     }
   }
   for (const field of ["sceneId", "thenScene", "elseScene"] as const) {
@@ -866,8 +861,9 @@ export const compileStoryProjectForVegaPreview = (
       name: "SceneMarker",
     });
 
+    const labels = new Set(scene.commands.flatMap((command) => command.key ? [command.key] : []));
     scene.commands.forEach((source, localIndex) => {
-      const command = rewritePreviewCommand(source, currentSceneId, localIndex, sceneKeys);
+      const command = rewritePreviewCommand(source, currentSceneId, localIndex, labels, sceneKeys);
       if (Number(source.command) === VEGA_SYSTEM_OPCODE.CallScene) {
         command.currentScene = currentSceneId;
         command.returnKey = previewReturnKey(currentSceneId, localIndex);
