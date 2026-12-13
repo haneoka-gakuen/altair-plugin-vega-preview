@@ -36,7 +36,7 @@ export const compileVegaScene = async (
 ): Promise<AltairVegaCompiledScene> => {
   throwIfAborted(request.signal);
   const sceneId = request.sceneId ?? request.project.entrySceneId;
-  const compiled = compileVegaProjectWithDiagnostics(request.project, {}, compiler);
+  const compiled = compileVegaProjectWithDiagnostics(request.project, { preserveAuthoringSource: false }, compiler);
   throwIfAborted(request.signal);
   return Object.freeze({
     story: Object.freeze(projectVegaSceneToAdvStory(compiled.project, sceneId)) as AltairVegaCompiledScene["story"],

@@ -343,11 +343,13 @@ export const directAssetField = (key: string): boolean => {
 };
 
 export const directAssetLocation = (value: string): boolean =>
+  // Unity origins identify the baked effect graph. Its texture URLs are the actual dependencies.
+  !/^(?:Assets|Packages)\/.*\.(?:prefab|asset|mat|shader|controller|anim)$/iu.test(value) && (
   /^(?:https?:\/\/|blob:|file:|\/|\.{1,2}\/)/i.test(value) ||
   /[/\\][^/\\?#]+\.[a-z][a-z0-9]*(?:[?#].*)?$/i.test(value) ||
   /\.(?:avif|bmp|gif|jpe?g|png|svg|webp|aac|flac|m4a|mp3|oga|ogg|opus|wav|m4v|mp4|ogv|webm|jsonl?|moc3?|model3?|skel|atlas|mtn|wmdl|bytes|bin|ttf|otf|woff2?)(?:[?#].*)?$/i.test(
     value,
-  );
+    ));
 
 const jsonPathMember = (key: string): string =>
   /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
@@ -841,7 +843,7 @@ export const compileStoryProjectForVegaPreview = (
   sceneId = project.entrySceneId,
   compiler: AltairAdvCompiler = altairAdvService,
 ): CompileVegaPreviewStoryResult => {
-  const compiled = compileVegaProjectWithDiagnostics(project, {}, compiler);
+  const compiled = compileVegaProjectWithDiagnostics(project, { preserveAuthoringSource: false }, compiler);
   const selectedScene = compiled.project.scenes[sceneId];
   if (!selectedScene) {
     throw new RangeError(`Story scene '${sceneId}' does not exist`);
